@@ -3,6 +3,7 @@
 #include "gui/ui_locale.h"
 #include "gui/profile_check.h"
 #include "vendor/mod_metadata.h"
+#include "stock_icons.h"
 
 extern "C" {
 __declspec(dllimport) void* GetProcessHeap();
@@ -619,7 +620,7 @@ extern "C" __declspec(dllexport) int TsmPluginInit(const TsmHost* services, TsmP
 {
     host = services;
     info->name = "Housing Exchange";
-    info->version = "0.6.0";
+    info->version = "0.6.1";
     batchLimit = loadBatchLimit();
     if (!supportedBuild()) {
         host->log("relocation  unsupported game build. Regenerate the executable profile and rebuild.");
@@ -650,6 +651,12 @@ extern "C" __declspec(dllexport) int TsmPluginStart()
         !gui->addButton(WRSR_GUI_BEFORE_RESIDENCE_RELOCATE, &randomButton)) {
         host->log("relocation  could not register both incoming toolbar buttons");
         return 0;
+    }
+    const auto* icons = static_cast<const WrsrGuiToolbarIconApi*>(
+        host->consume(WRSR_GUI_TOOLBAR_ICON_SERVICE, WRSR_GUI_TOOLBAR_ICON_VERSION));
+    if (icons && icons->size >= sizeof(WrsrGuiToolbarIconApi) && icons->setIcon) {
+        const bool ready = useStockMoveInIcons(*icons, specificButton.id, randomButton.id);
+        host->log(ready ? "relocation  composed stock move-in chevrons" : "relocation  using fallback icon files");
     }
     const auto* metadata = static_cast<const WrsrModMetadataApi*>(
         host->consume(WRSR_MOD_METADATA_SERVICE, WRSR_MOD_METADATA_VERSION));
