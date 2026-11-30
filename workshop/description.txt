@@ -1,5 +1,7 @@
 Open the residence you want people to move into. Use one of the two move-in buttons to choose a source building or move people from randomly selected residences. When choosing a building, hover over it to see how many people would move and how many flats they would use. Families move together.
 
+With Panel Foundry 0.4.3, both move-in buttons use the stock relocation artwork with upward chevrons.
+
 Each action moves up to 10 people by default. To change the limit, open Mods, select Housing Exchange and go to Settings in The Republic Ledger.
 
 Requires the 64-bit Steam game 1.2.0.9 and TesmioLoader 0.4.6. Follow the loader's installation instructions, launch through TesmioLauncher, and enable the plugins there. Remove any loose copy of the same DLL from tesmioloader/plugins so the loader picks up Workshop updates.
@@ -10,6 +12,8 @@ Requires [url=https://steamcommunity.com/sharedfiles/filedetails/?id=3848398706]
 Edit the move limit with [url=https://steamcommunity.com/sharedfiles/filedetails/?id=3848399620]The Republic Ledger[/url]
 
 [h2]Описание на русском[/h2]
+С Panel Foundry 0.4.3 обе кнопки заселения используют оформление штатных значков переселения, а стрелки направлены вверх.
+
 Откройте жилой дом, в который нужно переселить людей. Одна кнопка позволяет выбрать дом, из которого они переедут, другая переселяет людей из случайных домов. При выборе дома наведите на него курсор, чтобы узнать, сколько жителей переедет и сколько квартир они займут. Семьи переезжают вместе.
 
 По умолчанию за раз переезжает до 10 человек. Если установлен The Republic Ledger, лимит можно изменить в меню «Моды», в разделе «Настройки» плагина Housing Exchange.
