@@ -1,0 +1,12 @@
+LIBRARY kernel32.dll
+EXPORTS
+    GetFileAttributesA
+    GetModuleFileNameA
+    GetModuleHandleExA
+    GetPrivateProfileIntA
+    GetPrivateProfileStringA
+    GetProcessHeap
+    GetTickCount64
+    HeapAlloc
+    HeapFree
+    WritePrivateProfileStringA

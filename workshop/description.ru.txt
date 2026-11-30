@@ -1,0 +1,10 @@
+Откройте жилой дом, в который нужно переселить людей. Одна кнопка позволяет выбрать дом, из которого они переедут, другая переселяет людей из случайных домов. При выборе дома наведите на него курсор, чтобы узнать, сколько жителей переедет и сколько квартир они займут. Семьи переезжают вместе.
+
+По умолчанию за раз переезжает до 10 человек. Если установлен The Republic Ledger, лимит можно изменить в меню «Моды», в разделе «Настройки» плагина Housing Exchange.
+
+Нужны 64-битная Steam-версия игры 1.2.0.9 и TesmioLoader 0.4.6. Установите загрузчик по инструкции на его странице, запустите игру через TesmioLauncher и включите плагины. Если вы уже копировали DLL вручную, уберите её из tesmioloader/plugins, чтобы загрузчик брал версию из Мастерской.
+
+[url=https://github.com/MangoTCF/housing-exchange]Исходный код на GitHub[/url]
+[url=https://steamcommunity.com/sharedfiles/filedetails/?id=3773169177]TesmioLoader[/url]
+Требуется [url=https://steamcommunity.com/sharedfiles/filedetails/?id=3848398706]Panel Foundry[/url]
+Настройка лимита: [url=https://steamcommunity.com/sharedfiles/filedetails/?id=3848399620]The Republic Ledger[/url]

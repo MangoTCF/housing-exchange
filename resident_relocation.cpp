@@ -1,7 +1,8 @@
 #include "vendor/tesmio_api.h"
 #include "gui/wrsr_gui.h"
+#include "gui/ui_locale.h"
 #include "gui/profile_check.h"
-#include "mods/mod_browser/mod_metadata.h"
+#include "vendor/mod_metadata.h"
 
 extern "C" {
 __declspec(dllimport) void* GetProcessHeap();
@@ -367,12 +368,21 @@ void showMessage(Object game, const wchar_t* message)
     field<float>(game, kTooltipDuration) = 3.0f * field<float>(host->exeBase, kGuiScale);
 }
 
+const WrsrGuiLocaleApi* locale;
+
+bool inRussian() { return locale && locale->isRussian(); }
+
+const wchar_t* ui(const wchar_t* english, const wchar_t* russian)
+{
+    return inRussian() ? russian : english;
+}
+
 void showRelocated(Object game, int moved)
 {
     wchar_t message[48];
     using FormatFn = int(*)(wchar_t*, size_t, const wchar_t*, ...);
     native<FormatFn>(profile::format_unicode_rva)(message, sizeof(message) / sizeof(message[0]),
-                            moved == 1 ? L"Relocated %d person" : L"Relocated %d people", moved);
+                            ui(moved == 1 ? L"Relocated %d person" : L"Relocated %d people", L"Переселено жителей: %d"), moved);
     showMessage(game, message);
 }
 
@@ -406,8 +416,8 @@ void relocateClick(Object game)
         using HighlightFn = void(*)(Object, Object, int, int, bool);
         native<HighlightFn>(profile::relocation_highlight_rva)(game, source, 0, plan.count ? 0 : 1, true);
     }
-    const wchar_t* unavailable = occupied ? L"No household fits the destination and batch limit"
-        : residence ? L"This residence is empty" : L"Choose an occupied residence or press Esc";
+    const wchar_t* unavailable = occupied ? ui(L"No household fits the destination and batch limit", L"Ни одна семья не помещается с учётом лимита")
+        : residence ? ui(L"This residence is empty", L"Этот дом пуст") : ui(L"Choose an occupied residence or press Esc", L"Выберите заселённый дом или нажмите Esc");
 
     // Leave the click available to the stock toolbar when the player switches tools.
     if (!imported<bool(*)(Object)>(profile::read_left_press_rva)(addr(kEngineInput))) {
@@ -418,9 +428,15 @@ void relocateClick(Object game)
         }
         wchar_t preview[96];
         using FormatFn = int(*)(wchar_t*, size_t, const wchar_t*, ...);
-        native<FormatFn>(profile::format_unicode_rva)(preview, sizeof(preview) / sizeof(preview[0]),
-            L"Move %d citizens from %d %ls (%d %ls)", plan.people, plan.count,
-            plan.count == 1 ? L"household" : L"households", plan.count, plan.count == 1 ? L"flat" : L"flats");
+        const auto format = native<FormatFn>(profile::format_unicode_rva);
+        if (inRussian()) {
+            format(preview, sizeof(preview) / sizeof(*preview),
+                L"Жителей: %d. Семей: %d. Квартир: %d.", plan.people, plan.count, plan.count);
+        } else {
+            format(preview, sizeof(preview) / sizeof(*preview),
+                L"Move %d citizens from %d %ls (%d %ls)", plan.people, plan.count,
+                plan.count == 1 ? L"household" : L"households", plan.count, plan.count == 1 ? L"flat" : L"flats");
+        }
         setTooltip(game, preview);
         return;
     }
@@ -447,12 +463,12 @@ WrsrGuiVisibility buttonState(void*, const WrsrGuiBuildingWindow* window)
 const wchar_t* specificTooltip(void*, const WrsrGuiBuildingWindow* window)
 {
     return sameSelection(static_cast<Object>(window->game)) && selection.panel == window->window
-        ? L"Cancel source selection" : L"Relocate from specific houses";
+        ? ui(L"Cancel source selection", L"Отменить выбор дома") : ui(L"Relocate from specific houses", L"Переселить из выбранных домов");
 }
 
 const wchar_t* randomTooltip(void*, const WrsrGuiBuildingWindow*)
 {
-    return L"Relocate from random residences";
+    return ui(L"Relocate from random residences", L"Переселить из случайных домов");
 }
 
 void selectSources(void*, const WrsrGuiBuildingWindow* window)
@@ -462,7 +478,7 @@ void selectSources(void*, const WrsrGuiBuildingWindow* window)
     if (sameSelection(game) && selection.panel == panel) {
         stopSelection(game);
     } else if (startSelection(game, panel, static_cast<Object>(window->building))) {
-        showMessage(game, L"Click a source residence or press Esc");
+        showMessage(game, ui(L"Click a source residence or press Esc", L"Выберите дом для переселения или нажмите Esc"));
     }
 }
 
@@ -475,7 +491,7 @@ void selectRandom(void*, const WrsrGuiBuildingWindow* window)
     if (moved) {
         showRelocated(game, moved);
     } else {
-        showMessage(game, L"No eligible residents found");
+        showMessage(game, ui(L"No eligible residents found", L"Подходящих жителей нет"));
     }
 }
 
@@ -561,11 +577,18 @@ constexpr WrsrModIntegerSetting batchSetting{
     [](void*) { return batchLimit; }, setBatchLimit, nullptr,
 };
 constexpr WrsrModSetting relocationSettings[]{
-    {L"Keep households together", [](void*) -> const wchar_t* { return L"Yes"; }, nullptr},
+    {L"Keep households together", [](void*) -> const wchar_t* { return ui(L"Yes", L"Да"); }, nullptr},
 };
 constexpr WrsrModMetadata relocationMetadata{
     "resident_relocation", L"Moves citizens into a selected residence from chosen or random homes.",
     nullptr, relocationSettings, sizeof(relocationSettings) / sizeof(relocationSettings[0]),
+};
+
+constexpr WrsrModRussianText russianText[]{
+    {relocationMetadata.pluginId, relocationMetadata.description, L"Переселяет жителей в выбранный дом из указанных или случайных домов."},
+    {batchSetting.pluginId, batchSetting.name, L"Жителей за одно переселение"},
+    {batchSetting.pluginId, batchSetting.description, L"Лимит жителей за одно действие. Семьи переезжают вместе."},
+    {relocationMetadata.pluginId, relocationSettings[0].name, L"Семьи переезжают вместе"},
 };
 
 template<size_t Size>
@@ -596,7 +619,7 @@ extern "C" __declspec(dllexport) int TsmPluginInit(const TsmHost* services, TsmP
 {
     host = services;
     info->name = "Housing Exchange";
-    info->version = "0.5.1";
+    info->version = "0.6.0";
     batchLimit = loadBatchLimit();
     if (!supportedBuild()) {
         host->log("relocation  unsupported game build. Regenerate the executable profile and rebuild.");
@@ -613,6 +636,9 @@ extern "C" __declspec(dllexport) int TsmPluginStart()
         return 0;
     }
 
+    locale = static_cast<const WrsrGuiLocaleApi*>(host->consume(WRSR_GUI_LOCALE_SERVICE, WRSR_GUI_LOCALE_VERSION));
+    if (locale && locale->size < sizeof(WrsrGuiLocaleApi)) locale = nullptr;
+
     void* click = nullptr;
     if (!host->installInlineHook(addr(kRelocationClick), reinterpret_cast<void*>(&relocateClick), &click,
                                  profile::relocation_click_bytes, sizeof(profile::relocation_click_bytes), "relocation map input")) return 1;
@@ -628,7 +654,10 @@ extern "C" __declspec(dllexport) int TsmPluginStart()
     const auto* metadata = static_cast<const WrsrModMetadataApi*>(
         host->consume(WRSR_MOD_METADATA_SERVICE, WRSR_MOD_METADATA_VERSION));
     if (metadata && metadata->size >= offsetof(WrsrModMetadataApi, addInteger)) metadata->describe(&relocationMetadata);
-    if (metadata && metadata->size >= sizeof(WrsrModMetadataApi)) metadata->addInteger(&batchSetting);
+    if (metadata && metadata->size >= offsetof(WrsrModMetadataApi, addRussianText)) metadata->addInteger(&batchSetting);
+    if (metadata && metadata->size >= sizeof(WrsrModMetadataApi)) {
+        for (const auto& text : russianText) metadata->addRussianText(&text);
+    }
     host->log("relocation  registered move-in buttons with Panel Foundry");
     return 0;
 }
