@@ -16,3 +16,5 @@ Housing Exchange добавляет две кнопки заселения в с
 - [The Republic Ledger](https://github.com/MangoTCF/republic-ledger/blob/main/README.ru.md)
 
 Инструкции по сборке есть в [английском README](README.md#build). Лицензия [GPL-3.0](LICENSE).
+
+При активном [Republic UI](https://steamcommunity.com/sharedfiles/filedetails/?id=3851990205&l=russian) обе кнопки заселения отображаются на панели окна здания Republic UI.

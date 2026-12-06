@@ -10,3 +10,4 @@
 [url=https://steamcommunity.com/sharedfiles/filedetails/?id=3773169177]TesmioLoader[/url]
 Требуется [url=https://steamcommunity.com/sharedfiles/filedetails/?id=3848398706]Panel Foundry[/url]
 Настройка лимита: [url=https://steamcommunity.com/sharedfiles/filedetails/?id=3848399620]The Republic Ledger[/url]
+Работает с Panel Foundry и [url=https://steamcommunity.com/sharedfiles/filedetails/?id=3851990205]Republic UI[/url] (добавляет кнопки заселения на панель здания Republic UI).

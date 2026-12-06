@@ -4,7 +4,7 @@
 
 Housing Exchange adds two move-in buttons to the native residence toolbar in Workers & Resources: Soviet Republic. Open the destination residence and select a source house, or relocate from randomly chosen residences. Hover over a source to preview how many citizens and households would move and how many flats they would need. Esc cancels source selection. The game puts buttons that spill out of the row in its toolbar overflow.
 
-With Panel Foundry 0.4.3 or later, the move-in buttons use the stock relocation artwork with upward chevrons. Housing Exchange assembles the icons from the textures in your game installation.
+With Panel Foundry 0.4.3 or later, the move-in buttons use the stock relocation artwork with upward chevrons. Housing Exchange assembles the icons from the textures in your game installation. When [Republic UI](https://steamcommunity.com/sharedfiles/filedetails/?id=3851990205) is active, Housing Exchange registers both move-in buttons directly in the Republic UI building inspector ribbon.
 
 Each move takes up to 10 citizens by default, including children. Households move together. If you use The Republic Ledger, open **Mods → Housing Exchange → Settings** to change the limit. You can also set `batch_limit` in the `[relocation]` section of `tesmioloader/plugins/resident_relocation.ini`.
 
