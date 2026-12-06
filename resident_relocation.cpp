@@ -1,6 +1,7 @@
 #include "vendor/tesmio_api.h"
 #include "gui/wrsr_gui.h"
 #include "gui/ui_locale.h"
+#include "vendor/republic_ui_api.h"
 #include "gui/profile_check.h"
 #include "vendor/mod_metadata.h"
 #include "stock_icons.h"
@@ -629,11 +630,68 @@ extern "C" __declspec(dllexport) int TsmPluginInit(const TsmHost* services, TsmP
     return 0;
 }
 
+const WrsrRepublicUiApi* republicUi = nullptr;
+
+constexpr UInt kGameRva = 0xa1ef20u;
+
+int republicButtonState(void*, const WrsrRepublicUiBuilding* b)
+{
+    if (!b || !WRSR_REPUBLIC_UI_HAS(b, object)) return WRSR_REPUBLIC_UI_HIDDEN;
+    const auto building = static_cast<Object>(const_cast<void*>(b->object));
+    if (!canUseResidence(building)) return WRSR_REPUBLIC_UI_HIDDEN;
+    return freeFlats(building) > 0 ? WRSR_REPUBLIC_UI_ENABLED : WRSR_REPUBLIC_UI_DISABLED;
+}
+
+bool isRu()
+{
+    if (locale && locale->isRussian()) return true;
+    return WRSR_REPUBLIC_UI_HAS(republicUi, isRussianLocale) && republicUi->isRussianLocale();
+}
+
+const char* republicSpecificTooltip(void*, const WrsrRepublicUiBuilding* b)
+{
+    const auto game = addr(kGameRva);
+    if (b && WRSR_REPUBLIC_UI_HAS(b, window) && sameSelection(game) && selection.panel == b->window)
+        return isRu() ? "Отменить выбор дома" : "Cancel source selection";
+    return isRu() ? "Переселить из выбранных домов" : "Relocate from specific houses";
+}
+
+const char* republicRandomTooltip(void*, const WrsrRepublicUiBuilding*)
+{
+    return isRu() ? "Переселить из случайных домов" : "Relocate from random residences";
+}
+
+void republicSelectSources(void*, const WrsrRepublicUiBuilding* b)
+{
+    if (!b || !WRSR_REPUBLIC_UI_HAS(b, object) || !WRSR_REPUBLIC_UI_HAS(b, window)) return;
+    WrsrGuiBuildingWindow w{addr(kGameRva), const_cast<void*>(b->window), const_cast<void*>(b->object)};
+    selectSources(nullptr, &w);
+}
+
+void republicSelectRandom(void*, const WrsrRepublicUiBuilding* b)
+{
+    if (!b || !WRSR_REPUBLIC_UI_HAS(b, object) || !WRSR_REPUBLIC_UI_HAS(b, window)) return;
+    WrsrGuiBuildingWindow w{addr(kGameRva), const_cast<void*>(b->window), const_cast<void*>(b->object)};
+    selectRandom(nullptr, &w);
+}
+
+WrsrRepublicUiBuildingButton republicSpecificBtn{
+    sizeof(WrsrRepublicUiBuildingButton), "resident_relocation.specific", "Relocate from specific houses",
+    kSpecificIcon, nullptr, republicButtonState, republicSpecificTooltip, republicSelectSources,
+};
+WrsrRepublicUiBuildingButton republicRandomBtn{
+    sizeof(WrsrRepublicUiBuildingButton), "resident_relocation.random", "Relocate from random residences",
+    kRandomIcon, nullptr, republicButtonState, republicRandomTooltip, republicSelectRandom,
+};
+
 extern "C" __declspec(dllexport) int TsmPluginStart()
 {
     const auto* gui = static_cast<const WrsrGuiApi*>(host->consume(WRSR_GUI_SERVICE, WRSR_GUI_VERSION));
-    if (!gui || gui->size < sizeof(WrsrGuiApi)) {
-        host->log("relocation  requires Panel Foundry");
+    if (gui && gui->size < sizeof(WrsrGuiApi)) gui = nullptr;
+    republicUi = static_cast<const WrsrRepublicUiApi*>(host->consume(WRSR_REPUBLIC_UI_SERVICE, WRSR_REPUBLIC_UI_VERSION));
+    if (!WRSR_REPUBLIC_UI_HAS(republicUi, addBuildingButton)) republicUi = nullptr;
+    if (!gui && !republicUi) {
+        host->log("relocation  requires Panel Foundry or Republic UI");
         return 0;
     }
 
@@ -647,16 +705,26 @@ extern "C" __declspec(dllexport) int TsmPluginStart()
 
     specificButton.iconPath = iconPath(kSpecificIcon, sourceIcon);
     randomButton.iconPath = iconPath(kRandomIcon, randomIcon);
-    if (!gui->addButton(WRSR_GUI_BEFORE_RESIDENCE_RELOCATE, &specificButton) ||
-        !gui->addButton(WRSR_GUI_BEFORE_RESIDENCE_RELOCATE, &randomButton)) {
-        host->log("relocation  could not register both incoming toolbar buttons");
-        return 0;
+    if (gui) {
+        if (!gui->addButton(WRSR_GUI_BEFORE_RESIDENCE_RELOCATE, &specificButton) ||
+            !gui->addButton(WRSR_GUI_BEFORE_RESIDENCE_RELOCATE, &randomButton)) {
+            host->log("relocation  could not register both incoming toolbar buttons with Panel Foundry");
+        } else {
+            const auto* icons = static_cast<const WrsrGuiToolbarIconApi*>(
+                host->consume(WRSR_GUI_TOOLBAR_ICON_SERVICE, WRSR_GUI_TOOLBAR_ICON_VERSION));
+            if (icons && icons->size >= sizeof(WrsrGuiToolbarIconApi) && icons->setIcon) {
+                const bool ready = useStockMoveInIcons(*icons, specificButton.id, randomButton.id);
+                host->log(ready ? "relocation  composed stock move-in chevrons" : "relocation  using fallback icon files");
+            }
+        }
     }
-    const auto* icons = static_cast<const WrsrGuiToolbarIconApi*>(
-        host->consume(WRSR_GUI_TOOLBAR_ICON_SERVICE, WRSR_GUI_TOOLBAR_ICON_VERSION));
-    if (icons && icons->size >= sizeof(WrsrGuiToolbarIconApi) && icons->setIcon) {
-        const bool ready = useStockMoveInIcons(*icons, specificButton.id, randomButton.id);
-        host->log(ready ? "relocation  composed stock move-in chevrons" : "relocation  using fallback icon files");
+    if (republicUi) {
+        republicSpecificBtn.iconPath = specificButton.iconPath;
+        republicRandomBtn.iconPath = randomButton.iconPath;
+        if (republicUi->addBuildingButton(&republicSpecificBtn) &&
+            republicUi->addBuildingButton(&republicRandomBtn)) {
+            host->log("relocation  registered move-in buttons with Republic UI");
+        }
     }
     const auto* metadata = static_cast<const WrsrModMetadataApi*>(
         host->consume(WRSR_MOD_METADATA_SERVICE, WRSR_MOD_METADATA_VERSION));
@@ -665,6 +733,6 @@ extern "C" __declspec(dllexport) int TsmPluginStart()
     if (metadata && metadata->size >= sizeof(WrsrModMetadataApi)) {
         for (const auto& text : russianText) metadata->addRussianText(&text);
     }
-    host->log("relocation  registered move-in buttons with Panel Foundry");
+    host->log("relocation  ready");
     return 0;
 }
